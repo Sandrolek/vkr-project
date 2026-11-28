@@ -1,0 +1,47 @@
+---
+title: Жизненный цикл вызова инструмента (UML State Machine)
+---
+stateDiagram-v2
+  direction TB
+  state "Запрошен" as Requested
+  state "Проверен по таблице решений" as Decided
+  state "Ожидает решения человека" as Pending
+  state "Разрешён" as Allowed
+  state "Исполняется" as Running
+  state "Выполнен" as Done
+  state "Отклонён" as Rejected
+  state "Истёк срок" as Expired
+  state "Отменён" as Cancelled
+  state "Ошибка" as Failed
+  state decision <<choice>>
+
+  [*] --> Requested : модель вернула вызов инструмента
+  Requested --> Decided : снимок версии, состояние сервера, гардрейлы tool.call, класс, метка задачи / запись в журнал
+  Decided --> decision
+  decision --> Rejected : [решение «запретить»]
+  decision --> Allowed : [решение «разрешить»]
+  decision --> Pending : [решение «подтвердить»] / карточка, чекпоинт, срок ожидания
+  Pending --> Allowed : одобрено автором задачи [есть право запуска агента]
+  Pending --> Rejected : отклонено автором задачи
+  Pending --> Expired : срок ожидания вышел / задача завершается с ошибкой
+  Pending --> Cancelled : задача отменена
+  Allowed --> Running : повторная проверка гардрейлов / заголовки с учётными данными сотрудника
+  Running --> Done : ответ сервера / запись результата
+  Running --> Failed : отказ системы, сети или по правам сотрудника
+  Rejected --> [*] : модель получает причину отказа
+  Done --> [*]
+  Failed --> [*]
+  Expired --> [*]
+  Cancelled --> [*]
+
+  note right of Decided
+    Метка «недоверенная» поднимает изменяющий вызов до «подтвердить» даже при явном пропуске автора (ВКР)
+  end note
+  note left of Pending
+    Состояние графа хранится в чекпоинте и переживает перезапуск воркера
+  end note
+
+  classDef vkr fill:#e3f4e1,stroke:#2e7d32,stroke-width:2px
+  classDef bad fill:#fdecea,stroke:#c62828
+  class Decided vkr
+  class Rejected,Expired,Failed,Cancelled bad

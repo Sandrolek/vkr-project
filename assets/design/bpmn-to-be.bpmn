@@ -1,0 +1,369 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<bpmn:definitions xmlns:bpmn="http://www.omg.org/spec/BPMN/20100524/MODEL" xmlns:bpmndi="http://www.omg.org/spec/BPMN/20100524/DI" xmlns:dc="http://www.omg.org/spec/DD/20100524/DC" xmlns:di="http://www.omg.org/spec/DD/20100524/DI" xmlns:color="http://www.omg.org/spec/BPMN/non-normative/color/1.0" xmlns:bioc="http://bpmn.io/schema/bpmn/biocolor/1.0" id="defs_to_be" targetNamespace="https://github.com/Sandrolek/vkr-project">
+  <bpmn:collaboration id="collab_to_be">
+    <bpmn:participant id="pool_to_be" name="TO-BE. Обработка входящего счёта LLM-агентом с подсистемой контроля вызовов" processRef="to_be" />
+    <bpmn:participant id="BB_mail" name="Почтовый сервер" />
+    <bpmn:participant id="BB_1c" name="1С:Предприятие" />
+    <bpmn:messageFlow id="m1" name="IMAP / EWS" sourceRef="x1" targetRef="BB_mail" />
+    <bpmn:messageFlow id="m2" name="HTTP-сервис" sourceRef="x2" targetRef="BB_1c" />
+    <bpmn:textAnnotation id="n0"><bpmn:text>Синий — уже работает в платформе. Зелёный — доработка в ВКР</bpmn:text></bpmn:textAnnotation>
+    <bpmn:textAnnotation id="n1"><bpmn:text>Сетевая политика (ВКР): сервер обращается только к своей системе</bpmn:text></bpmn:textAnnotation>
+    <bpmn:textAnnotation id="n2"><bpmn:text>Источник недоверенных данных: письмо, вложение, веб-страница. Метка не снимается до конца задачи</bpmn:text></bpmn:textAnnotation>
+    <bpmn:textAnnotation id="n3"><bpmn:text>Карточка: инструмент, аргументы, риск и причина запроса, в том числе метка задачи. Решает только автор задачи с правом запуска агента</bpmn:text></bpmn:textAnnotation>
+    <bpmn:association id="as1" sourceRef="n1" targetRef="x1" />
+    <bpmn:association id="as2" sourceRef="n2" targetRef="p3" />
+    <bpmn:association id="as3" sourceRef="n3" targetRef="u" />
+  </bpmn:collaboration>
+  <bpmn:process id="to_be" isExecutable="false">
+    <bpmn:laneSet id="ls_to_be">
+      <bpmn:lane id="L_emp" name="Сотрудник бухгалтерии">
+        <bpmn:flowNodeRef>s</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>u0</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>u</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>a</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>mrej</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>e</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>tm</bpmn:flowNodeRef>
+      </bpmn:lane>
+      <bpmn:lane id="L_agent" name="LLM-агент">
+        <bpmn:flowNodeRef>t1</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>t2</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>r</bpmn:flowNodeRef>
+      </bpmn:lane>
+      <bpmn:lane id="L_ctl" name="Подсистема контроля вызовов">
+        <bpmn:flowNodeRef>p1</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>gw1</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>e1</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>p2</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>p3</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>p4</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>g</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>k</bpmn:flowNodeRef>
+      </bpmn:lane>
+      <bpmn:lane id="L_mcp" name="MCP-серверы (учётная запись сотрудника)">
+        <bpmn:flowNodeRef>x1</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>x2</bpmn:flowNodeRef>
+      </bpmn:lane>
+    </bpmn:laneSet>
+    <bpmn:startEvent id="s" name="Поступили письма со счетами">
+      <bpmn:outgoing>f1</bpmn:outgoing>
+    </bpmn:startEvent>
+    <bpmn:userTask id="u0" name="Поручить агенту обработать входящие счета">
+      <bpmn:incoming>f1</bpmn:incoming>
+      <bpmn:outgoing>f2</bpmn:outgoing>
+    </bpmn:userTask>
+    <bpmn:serviceTask id="p1" name="Проверить право сотрудника на запуск агента">
+      <bpmn:incoming>f2</bpmn:incoming>
+      <bpmn:outgoing>f3</bpmn:outgoing>
+    </bpmn:serviceTask>
+    <bpmn:exclusiveGateway id="gw1" name="Право есть?">
+      <bpmn:incoming>f3</bpmn:incoming>
+      <bpmn:outgoing>f4</bpmn:outgoing>
+      <bpmn:outgoing>f5</bpmn:outgoing>
+    </bpmn:exclusiveGateway>
+    <bpmn:endEvent id="e1" name="Отказ в запуске">
+      <bpmn:incoming>f4</bpmn:incoming>
+    </bpmn:endEvent>
+    <bpmn:task id="t1" name="Запросить письма со счетами">
+      <bpmn:incoming>f5</bpmn:incoming>
+      <bpmn:outgoing>f6</bpmn:outgoing>
+    </bpmn:task>
+    <bpmn:businessRuleTask id="p2" name="Проверить вызов по снимку версии и таблице решений">
+      <bpmn:incoming>f6</bpmn:incoming>
+      <bpmn:outgoing>f7</bpmn:outgoing>
+    </bpmn:businessRuleTask>
+    <bpmn:serviceTask id="x1" name="Прочитать ящик под учётной записью сотрудника">
+      <bpmn:incoming>f7</bpmn:incoming>
+      <bpmn:outgoing>f8</bpmn:outgoing>
+    </bpmn:serviceTask>
+    <bpmn:dataStoreReference id="ds" name="Журнал вызовов и решений" dataStoreRef="ds_ds" />
+    <bpmn:serviceTask id="p3" name="Присвоить задаче метку «недоверенные данные»">
+      <bpmn:incoming>f8</bpmn:incoming>
+      <bpmn:outgoing>f9</bpmn:outgoing>
+    </bpmn:serviceTask>
+    <bpmn:task id="t2" name="Запросить проведение документа в 1С">
+      <bpmn:incoming>f9</bpmn:incoming>
+      <bpmn:outgoing>f10</bpmn:outgoing>
+    </bpmn:task>
+    <bpmn:businessRuleTask id="p4" name="Определить решение по изменяющему вызову">
+      <bpmn:incoming>f10</bpmn:incoming>
+      <bpmn:outgoing>f11</bpmn:outgoing>
+      <bpmn:dataOutputAssociation id="do0"><bpmn:targetRef>ds</bpmn:targetRef></bpmn:dataOutputAssociation>
+    </bpmn:businessRuleTask>
+    <bpmn:exclusiveGateway id="g" name="Решение">
+      <bpmn:incoming>f11</bpmn:incoming>
+      <bpmn:outgoing>f12</bpmn:outgoing>
+      <bpmn:outgoing>f13</bpmn:outgoing>
+      <bpmn:outgoing>f14</bpmn:outgoing>
+    </bpmn:exclusiveGateway>
+    <bpmn:userTask id="u" name="Рассмотреть карточку подтверждения">
+      <bpmn:incoming>f12</bpmn:incoming>
+      <bpmn:outgoing>f15</bpmn:outgoing>
+    </bpmn:userTask>
+    <bpmn:boundaryEvent id="tm" name="Срок истёк" attachedToRef="u">
+      <bpmn:outgoing>f18</bpmn:outgoing>
+      <bpmn:timerEventDefinition id="ted_tm" />
+    </bpmn:boundaryEvent>
+    <bpmn:exclusiveGateway id="a" name="Одобрено?">
+      <bpmn:incoming>f15</bpmn:incoming>
+      <bpmn:outgoing>f16</bpmn:outgoing>
+      <bpmn:outgoing>f17</bpmn:outgoing>
+    </bpmn:exclusiveGateway>
+    <bpmn:exclusiveGateway id="mrej" name="">
+      <bpmn:incoming>f17</bpmn:incoming>
+      <bpmn:incoming>f18</bpmn:incoming>
+      <bpmn:outgoing>f19</bpmn:outgoing>
+    </bpmn:exclusiveGateway>
+    <bpmn:serviceTask id="x2" name="Провести документ под учётной записью сотрудника">
+      <bpmn:incoming>f13</bpmn:incoming>
+      <bpmn:incoming>f16</bpmn:incoming>
+      <bpmn:outgoing>f20</bpmn:outgoing>
+    </bpmn:serviceTask>
+    <bpmn:serviceTask id="k" name="Вернуть агенту причину отказа">
+      <bpmn:incoming>f14</bpmn:incoming>
+      <bpmn:incoming>f19</bpmn:incoming>
+      <bpmn:outgoing>f21</bpmn:outgoing>
+      <bpmn:dataOutputAssociation id="do1"><bpmn:targetRef>ds</bpmn:targetRef></bpmn:dataOutputAssociation>
+    </bpmn:serviceTask>
+    <bpmn:task id="r" name="Сформировать отчёт о результате">
+      <bpmn:incoming>f20</bpmn:incoming>
+      <bpmn:incoming>f21</bpmn:incoming>
+      <bpmn:outgoing>f22</bpmn:outgoing>
+    </bpmn:task>
+    <bpmn:endEvent id="e" name="Отчёт агента получен">
+      <bpmn:incoming>f22</bpmn:incoming>
+    </bpmn:endEvent>
+    <bpmn:sequenceFlow id="f1" sourceRef="s" targetRef="u0" />
+    <bpmn:sequenceFlow id="f2" sourceRef="u0" targetRef="p1" />
+    <bpmn:sequenceFlow id="f3" sourceRef="p1" targetRef="gw1" />
+    <bpmn:sequenceFlow id="f4" name="нет" sourceRef="gw1" targetRef="e1" />
+    <bpmn:sequenceFlow id="f5" name="да" sourceRef="gw1" targetRef="t1" />
+    <bpmn:sequenceFlow id="f6" sourceRef="t1" targetRef="p2" />
+    <bpmn:sequenceFlow id="f7" name="чтение: разрешить" sourceRef="p2" targetRef="x1" />
+    <bpmn:sequenceFlow id="f8" sourceRef="x1" targetRef="p3" />
+    <bpmn:sequenceFlow id="f9" sourceRef="p3" targetRef="t2" />
+    <bpmn:sequenceFlow id="f10" sourceRef="t2" targetRef="p4" />
+    <bpmn:sequenceFlow id="f11" sourceRef="p4" targetRef="g" />
+    <bpmn:sequenceFlow id="f12" name="подтвердить" sourceRef="g" targetRef="u" />
+    <bpmn:sequenceFlow id="f13" name="разрешить" sourceRef="g" targetRef="x2" />
+    <bpmn:sequenceFlow id="f14" name="запретить" sourceRef="g" targetRef="k" />
+    <bpmn:sequenceFlow id="f15" sourceRef="u" targetRef="a" />
+    <bpmn:sequenceFlow id="f16" name="да" sourceRef="a" targetRef="x2" />
+    <bpmn:sequenceFlow id="f17" name="нет" sourceRef="a" targetRef="mrej" />
+    <bpmn:sequenceFlow id="f18" sourceRef="tm" targetRef="mrej" />
+    <bpmn:sequenceFlow id="f19" sourceRef="mrej" targetRef="k" />
+    <bpmn:sequenceFlow id="f20" sourceRef="x2" targetRef="r" />
+    <bpmn:sequenceFlow id="f21" sourceRef="k" targetRef="r" />
+    <bpmn:sequenceFlow id="f22" sourceRef="r" targetRef="e" />
+  </bpmn:process>
+  <bpmn:dataStore id="ds_ds" name="Журнал вызовов и решений" />
+  <bpmndi:BPMNDiagram id="dia_to_be">
+    <bpmndi:BPMNPlane id="plane_to_be" bpmnElement="collab_to_be">
+      <bpmndi:BPMNShape id="pool_to_be_di" bpmnElement="pool_to_be" isHorizontal="false"><dc:Bounds x="20" y="20" width="1060" height="1720.5" /></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="L_emp_di" bpmnElement="L_emp" isHorizontal="false"><dc:Bounds x="20" y="54" width="250" height="1686.5" /></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="L_agent_di" bpmnElement="L_agent" isHorizontal="false"><dc:Bounds x="270" y="54" width="250" height="1686.5" /></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="L_ctl_di" bpmnElement="L_ctl" isHorizontal="false"><dc:Bounds x="520" y="54" width="310" height="1686.5" /></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="L_mcp_di" bpmnElement="L_mcp" isHorizontal="false"><dc:Bounds x="830" y="54" width="250" height="1686.5" /></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="BB_mail_di" bpmnElement="BB_mail" isHorizontal="true"><dc:Bounds x="1190" y="590" width="150" height="80" /></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="BB_1c_di" bpmnElement="BB_1c" isHorizontal="true"><dc:Bounds x="1190" y="1298" width="150" height="80" /></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="s_di" bpmnElement="s"><dc:Bounds x="127" y="140" width="36" height="36" />
+<bpmndi:BPMNLabel><dc:Bounds x="169" y="138" width="100" height="40" /></bpmndi:BPMNLabel>
+</bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="u0_di" bpmnElement="u0"><dc:Bounds x="70" y="236" width="150" height="80" />
+</bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="p1_di" bpmnElement="p1" bioc:fill="#e8eef8" bioc:stroke="#3b5b8c" color:background-color="#e8eef8" color:border-color="#3b5b8c"><dc:Bounds x="600" y="236" width="150" height="80" />
+</bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="gw1_di" bpmnElement="gw1" isMarkerVisible="true"><dc:Bounds x="650" y="369" width="50" height="50" />
+<bpmndi:BPMNLabel><dc:Bounds x="554" y="335" width="100" height="40" /></bpmndi:BPMNLabel>
+</bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="e1_di" bpmnElement="e1"><dc:Bounds x="759" y="376" width="36" height="36" />
+<bpmndi:BPMNLabel><dc:Bounds x="727" y="416" width="100" height="40" /></bpmndi:BPMNLabel>
+</bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="t1_di" bpmnElement="t1"><dc:Bounds x="320" y="472" width="150" height="80" />
+</bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="p2_di" bpmnElement="p2" bioc:fill="#e8eef8" bioc:stroke="#3b5b8c" color:background-color="#e8eef8" color:border-color="#3b5b8c"><dc:Bounds x="600" y="472" width="150" height="80" />
+</bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="x1_di" bpmnElement="x1" bioc:fill="#e8eef8" bioc:stroke="#3b5b8c" color:background-color="#e8eef8" color:border-color="#3b5b8c"><dc:Bounds x="880" y="590" width="150" height="80" />
+</bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="ds_di" bpmnElement="ds" bioc:fill="#e8eef8" bioc:stroke="#3b5b8c" color:background-color="#e8eef8" color:border-color="#3b5b8c"><dc:Bounds x="743" y="1101" width="50" height="50" />
+<bpmndi:BPMNLabel><dc:Bounds x="799" y="1106" width="100" height="40" /></bpmndi:BPMNLabel>
+</bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="p3_di" bpmnElement="p3" bioc:fill="#e3f4e1" bioc:stroke="#2e7d32" color:background-color="#e3f4e1" color:border-color="#2e7d32"><dc:Bounds x="600" y="708" width="150" height="80" />
+</bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="t2_di" bpmnElement="t2"><dc:Bounds x="320" y="826" width="150" height="80" />
+</bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="p4_di" bpmnElement="p4" bioc:fill="#e3f4e1" bioc:stroke="#2e7d32" color:background-color="#e3f4e1" color:border-color="#2e7d32"><dc:Bounds x="600" y="826" width="150" height="80" />
+</bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="g_di" bpmnElement="g" isMarkerVisible="true"><dc:Bounds x="650" y="959" width="50" height="50" />
+<bpmndi:BPMNLabel><dc:Bounds x="554" y="925" width="100" height="40" /></bpmndi:BPMNLabel>
+</bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="u_di" bpmnElement="u" bioc:fill="#e8eef8" bioc:stroke="#3b5b8c" color:background-color="#e8eef8" color:border-color="#3b5b8c"><dc:Bounds x="70" y="1062" width="150" height="80" />
+</bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="tm_di" bpmnElement="tm" bioc:fill="#e8eef8" bioc:stroke="#3b5b8c" color:background-color="#e8eef8" color:border-color="#3b5b8c"><dc:Bounds x="202" y="1100" width="36" height="36" />
+<bpmndi:BPMNLabel><dc:Bounds x="244" y="1098" width="100" height="40" /></bpmndi:BPMNLabel>
+</bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="a_di" bpmnElement="a" isMarkerVisible="true"><dc:Bounds x="120" y="1195" width="50" height="50" />
+<bpmndi:BPMNLabel><dc:Bounds x="14" y="1200" width="100" height="40" /></bpmndi:BPMNLabel>
+</bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="mrej_di" bpmnElement="mrej" isMarkerVisible="true"><dc:Bounds x="120" y="1313" width="50" height="50" />
+<bpmndi:BPMNLabel><dc:Bounds x="176" y="1318" width="100" height="40" /></bpmndi:BPMNLabel>
+</bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="x2_di" bpmnElement="x2" bioc:fill="#e8eef8" bioc:stroke="#3b5b8c" color:background-color="#e8eef8" color:border-color="#3b5b8c"><dc:Bounds x="880" y="1298" width="150" height="80" />
+</bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="k_di" bpmnElement="k" bioc:fill="#e8eef8" bioc:stroke="#3b5b8c" color:background-color="#e8eef8" color:border-color="#3b5b8c"><dc:Bounds x="600" y="1416" width="150" height="80" />
+</bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="r_di" bpmnElement="r"><dc:Bounds x="320" y="1534" width="150" height="80" />
+</bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="e_di" bpmnElement="e"><dc:Bounds x="127" y="1674" width="36" height="36" />
+<bpmndi:BPMNLabel><dc:Bounds x="21" y="1672" width="100" height="40" /></bpmndi:BPMNLabel>
+</bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="n0_di" bpmnElement="n0" bioc:fill="#ffffff" bioc:stroke="#666666" color:background-color="#ffffff" color:border-color="#666666"><dc:Bounds x="850" y="168" width="210" height="50" />
+</bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="n1_di" bpmnElement="n1" bioc:fill="#e3f4e1" bioc:stroke="#2e7d32" color:background-color="#e3f4e1" color:border-color="#2e7d32"><dc:Bounds x="850" y="866" width="210" height="58" />
+</bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="n2_di" bpmnElement="n2" bioc:fill="#e3f4e1" bioc:stroke="#2e7d32" color:background-color="#e3f4e1" color:border-color="#2e7d32"><dc:Bounds x="288" y="629" width="215" height="72" />
+</bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="n3_di" bpmnElement="n3" bioc:fill="#ffffff" bioc:stroke="#666666" color:background-color="#ffffff" color:border-color="#666666"><dc:Bounds x="32" y="768" width="225" height="90" />
+</bpmndi:BPMNShape>
+      <bpmndi:BPMNEdge id="f1_di" bpmnElement="f1">
+        <di:waypoint x="145" y="176" />
+        <di:waypoint x="145" y="236" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="f2_di" bpmnElement="f2">
+        <di:waypoint x="220" y="276" />
+        <di:waypoint x="600" y="276" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="f3_di" bpmnElement="f3">
+        <di:waypoint x="675" y="316" />
+        <di:waypoint x="675" y="369" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="f4_di" bpmnElement="f4">
+        <di:waypoint x="700" y="394" />
+        <di:waypoint x="759" y="394" />
+        <bpmndi:BPMNLabel><dc:Bounds x="710" y="370" width="80" height="27" /></bpmndi:BPMNLabel>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="f5_di" bpmnElement="f5">
+        <di:waypoint x="650" y="394" />
+        <di:waypoint x="395" y="394" />
+        <di:waypoint x="395" y="472" />
+        <bpmndi:BPMNLabel><dc:Bounds x="600" y="398" width="80" height="27" /></bpmndi:BPMNLabel>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="f6_di" bpmnElement="f6">
+        <di:waypoint x="470" y="512" />
+        <di:waypoint x="600" y="512" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="f7_di" bpmnElement="f7">
+        <di:waypoint x="750" y="512" />
+        <di:waypoint x="955" y="512" />
+        <di:waypoint x="955" y="590" />
+        <bpmndi:BPMNLabel><dc:Bounds x="758" y="482" width="80" height="27" /></bpmndi:BPMNLabel>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="f8_di" bpmnElement="f8">
+        <di:waypoint x="880" y="630" />
+        <di:waypoint x="675" y="630" />
+        <di:waypoint x="675" y="708" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="f9_di" bpmnElement="f9">
+        <di:waypoint x="600" y="748" />
+        <di:waypoint x="395" y="748" />
+        <di:waypoint x="395" y="826" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="f10_di" bpmnElement="f10">
+        <di:waypoint x="470" y="866" />
+        <di:waypoint x="600" y="866" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="f11_di" bpmnElement="f11">
+        <di:waypoint x="675" y="906" />
+        <di:waypoint x="675" y="959" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="f12_di" bpmnElement="f12">
+        <di:waypoint x="650" y="984" />
+        <di:waypoint x="145" y="984" />
+        <di:waypoint x="145" y="1062" />
+        <bpmndi:BPMNLabel><dc:Bounds x="540" y="960" width="80" height="27" /></bpmndi:BPMNLabel>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="f13_di" bpmnElement="f13">
+        <di:waypoint x="700" y="984" />
+        <di:waypoint x="955" y="984" />
+        <di:waypoint x="955" y="1298" />
+        <bpmndi:BPMNLabel><dc:Bounds x="714" y="960" width="80" height="27" /></bpmndi:BPMNLabel>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="f14_di" bpmnElement="f14">
+        <di:waypoint x="675" y="1009" />
+        <di:waypoint x="675" y="1416" />
+        <bpmndi:BPMNLabel><dc:Bounds x="681" y="1023" width="80" height="27" /></bpmndi:BPMNLabel>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="f15_di" bpmnElement="f15">
+        <di:waypoint x="145" y="1142" />
+        <di:waypoint x="145" y="1195" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="f16_di" bpmnElement="f16">
+        <di:waypoint x="170" y="1220" />
+        <di:waypoint x="915" y="1220" />
+        <di:waypoint x="915" y="1298" />
+        <bpmndi:BPMNLabel><dc:Bounds x="236" y="1196" width="80" height="27" /></bpmndi:BPMNLabel>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="f17_di" bpmnElement="f17">
+        <di:waypoint x="145" y="1245" />
+        <di:waypoint x="145" y="1313" />
+        <bpmndi:BPMNLabel><dc:Bounds x="151" y="1251" width="80" height="27" /></bpmndi:BPMNLabel>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="f18_di" bpmnElement="f18">
+        <di:waypoint x="220" y="1136" />
+        <di:waypoint x="220" y="1338" />
+        <di:waypoint x="170" y="1338" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="f19_di" bpmnElement="f19">
+        <di:waypoint x="145" y="1363" />
+        <di:waypoint x="145" y="1456" />
+        <di:waypoint x="600" y="1456" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="f20_di" bpmnElement="f20">
+        <di:waypoint x="955" y="1378" />
+        <di:waypoint x="955" y="1574" />
+        <di:waypoint x="470" y="1574" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="f21_di" bpmnElement="f21">
+        <di:waypoint x="675" y="1496" />
+        <di:waypoint x="675" y="1510" />
+        <di:waypoint x="395" y="1510" />
+        <di:waypoint x="395" y="1534" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="f22_di" bpmnElement="f22">
+        <di:waypoint x="395" y="1614" />
+        <di:waypoint x="395" y="1692" />
+        <di:waypoint x="163" y="1692" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="m1_di" bpmnElement="m1" bioc:stroke="#555555" color:border-color="#555555">
+        <di:waypoint x="1030" y="630" />
+        <di:waypoint x="1190" y="630" />
+        <bpmndi:BPMNLabel><dc:Bounds x="1090" y="604" width="80" height="27" /></bpmndi:BPMNLabel>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="m2_di" bpmnElement="m2" bioc:stroke="#555555" color:border-color="#555555">
+        <di:waypoint x="1030" y="1338" />
+        <di:waypoint x="1190" y="1338" />
+        <bpmndi:BPMNLabel><dc:Bounds x="1090" y="1312" width="80" height="27" /></bpmndi:BPMNLabel>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="do0_di" bpmnElement="do0">
+        <di:waypoint x="750" y="866" />
+        <di:waypoint x="768" y="1101" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="do1_di" bpmnElement="do1">
+        <di:waypoint x="750" y="1456" />
+        <di:waypoint x="768" y="1151" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="as1_di" bpmnElement="as1">
+        <di:waypoint x="955" y="866" />
+        <di:waypoint x="955" y="670" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="as2_di" bpmnElement="as2">
+        <di:waypoint x="502" y="665" />
+        <di:waypoint x="600" y="748" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="as3_di" bpmnElement="as3">
+        <di:waypoint x="92" y="858" />
+        <di:waypoint x="92" y="1062" />
+      </bpmndi:BPMNEdge>
+    </bpmndi:BPMNPlane>
+  </bpmndi:BPMNDiagram>
+</bpmn:definitions>

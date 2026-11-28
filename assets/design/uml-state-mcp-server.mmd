@@ -1,0 +1,29 @@
+---
+title: Состояние записи стороннего MCP-сервера (UML State Machine)
+---
+stateDiagram-v2
+  direction TB
+  state "Проверка описаний" as Scan
+  state "Карантин" as Quarantine
+  state "Недоверенный" as SrvUntrusted
+  state "Доверенный" as SrvTrusted
+  [*] --> Scan : регистрация / tools/list, снимок инструментов
+  Scan --> Quarantine : найдены скрытые инструкции
+  Scan --> SrvUntrusted : находок нет
+  Quarantine --> SrvUntrusted : администратор разобрал находки / запись аудита
+  SrvUntrusted --> SrvTrusted : администратор выдал доверие
+  SrvTrusted --> SrvUntrusted : администратор снял доверие
+  SrvTrusted --> Scan : опрос нашёл изменение описания, схемы или разметки / доверие снято
+  SrvUntrusted --> Scan : опрос нашёл изменение
+  SrvUntrusted --> [*] : запись удалена
+  SrvTrusted --> [*] : запись удалена
+  note right of Quarantine
+    Публикация агента с этим сервером отклоняется, вызовы из уже опубликованных версий запрещены
+  end note
+  note left of SrvUntrusted
+    Без подтверждения проходит только явное чтение
+  end note
+  classDef vkr fill:#e3f4e1,stroke:#2e7d32,stroke-width:2px
+  classDef bad fill:#fdecea,stroke:#c62828
+  class Scan vkr
+  class Quarantine bad
