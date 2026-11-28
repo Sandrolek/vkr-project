@@ -1,0 +1,16 @@
+---
+title: Метка целостности задачи (UML State Machine, ВКР)
+---
+stateDiagram-v2
+  direction TB
+  state "Доверенная" as Trusted
+  state "Недоверенная" as Untrusted
+  [*] --> Trusted : задача создана из поручения сотрудника
+  Trusted --> Untrusted : инструмент вернул внешнее содержимое (письмо, вложение, веб-страницу) / записать источник в задачу и журнал
+  Trusted --> [*] : задача завершена
+  Untrusted --> [*] : задача завершена
+  note right of Untrusted
+    Обратного перехода нет: в пределах задачи метка только понижается (нижняя отметка Бибы). Изменяющий вызов в этом состоянии требует подтверждения человека
+  end note
+  classDef vkr fill:#e3f4e1,stroke:#2e7d32,stroke-width:2px
+  class Untrusted vkr

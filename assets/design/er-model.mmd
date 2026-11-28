@@ -1,0 +1,111 @@
+---
+title: Логическая модель данных подсистемы (зелёный — новая сущность, «ВКР» — новый атрибут)
+config:
+  layout: elk
+---
+erDiagram
+  direction TB
+  SUBJECT["Субъект (ведётся в Keycloak)"] {
+    string sub PK "пользователь или группа"
+  }
+  ROLE["Роль платформы"] {
+    uuid id PK
+    json privileges "вид → наибольшее действие"
+    string idp_role UK "роль Keycloak"
+  }
+  GRANT["Разрешение на объект"] {
+    uuid id PK
+    string subject FK
+    string object_kind
+    uuid object_id "пусто — все объекты вида"
+    string level "оператор или редактор"
+  }
+  AGENT["Агент"] {
+    uuid id PK
+    string owner FK
+  }
+  AGENT_VERSION["Версия агента"] {
+    uuid id PK
+    uuid agent_id FK
+    json snapshot "топология и инструменты"
+    string snapshot_hash
+  }
+  TOOL_BINDING["Закреплённый инструмент"] {
+    uuid version_id FK
+    uuid server_id FK
+    text description "на момент публикации"
+    string hitl "required или skip"
+    string tool_hash "ВКР"
+  }
+  MCP_SERVER["MCP-сервер"] {
+    uuid id PK
+    bool trusted
+    string state "ВКР: карантин"
+    string access_mode "служебная запись или сотрудник"
+    text token_enc
+  }
+  TOOL_DESCRIPTOR["Инструмент сервера"] {
+    uuid server_id FK
+    json annotations
+    string output_origin "ВКР"
+    string hash "ВКР"
+  }
+  SCAN_REPORT["Отчёт проверки описаний"] {
+    uuid id PK
+    uuid server_id FK
+    string verdict
+    json findings
+    string reviewed_by FK
+  }
+  USER_SECRET["Учётные данные сотрудника"] {
+    string subject FK
+    string key
+    text value_enc
+  }
+  TASK["Задача"] {
+    uuid id PK
+    uuid version_id FK
+    string author FK
+    string status
+    string integrity "ВКР"
+    string integrity_source "ВКР"
+  }
+  APPROVAL["Карточка подтверждения"] {
+    uuid id PK
+    uuid task_id FK
+    json arguments
+    json reasons
+    string status
+    datetime expires_at
+  }
+  CALL_EVENT["Запись журнала вызовов"] {
+    uuid id PK
+    uuid task_id FK
+    uuid approval_id FK
+    json arguments_masked
+    string decision "ВКР"
+    string rule "ВКР"
+    string integrity_at_call "ВКР"
+    int check_ms "ВКР: задержка проверки"
+  }
+
+  SUBJECT }o--o{ ROLE : "получает через роль Keycloak"
+  SUBJECT ||--o{ GRANT : "получатель"
+  SUBJECT ||--o{ USER_SECRET : "владеет"
+  SUBJECT ||--o{ TASK : "автор"
+  GRANT }o--o| AGENT : "открывает"
+  GRANT }o--o| MCP_SERVER : "открывает"
+  AGENT ||--|{ AGENT_VERSION : "версии"
+  AGENT_VERSION ||--|{ TOOL_BINDING : "закрепляет"
+  MCP_SERVER ||--o{ TOOL_BINDING : "предоставляет"
+  MCP_SERVER ||--o{ TOOL_DESCRIPTOR : "текущий снимок"
+  MCP_SERVER ||--o{ SCAN_REPORT : "проверки"
+  AGENT_VERSION ||--o{ TASK : "исполняется в"
+  TASK ||--o{ APPROVAL : "карточки"
+  TASK ||--o{ CALL_EVENT : "журнал"
+  APPROVAL |o--o{ CALL_EVENT : "решение"
+
+  classDef newent fill:#e3f4e1,stroke:#2e7d32,stroke-width:2px
+  classDef ext fill:#f2f2f2,stroke:#888888
+  class SCAN_REPORT newent
+  class SUBJECT ext

@@ -1,0 +1,61 @@
+---
+title: C4, уровень 2 — контейнеры платформы и подсистемы контроля вызовов (TO-BE)
+config:
+  layout: elk
+  flowchart:
+    htmlLabels: true
+---
+flowchart TB
+  emp["<b>Сотрудник</b><br/><i>[Person]</i><br/>Поручает задачи агенту, решает карточки подтверждения"]:::person
+  staff["<b>Разработчик агента, администратор, инженер ИБ</b><br/><i>[Person]</i><br/>Публикуют агентов, регистрируют серверы, разбирают журнал"]:::person
+
+  subgraph contour["Изолированный контур заказчика — без доступа в интернет"]
+    direction TB
+    subgraph platform["Платформа AI-агентов [программная система]"]
+      direction TB
+      spa["<b>Веб-интерфейс</b><br/><i>[React SPA за шлюзом nginx]</i><br/>Чат, карточки подтверждения, конструктор, реестры"]:::container
+      api["<b>API платформы</b><br/><i>[Python, FastAPI]</i><br/>Роли и разрешения, публикация и снимок версии, реестр MCP-серверов, решения по карточкам, фоновая сверка"]:::container
+      rt["<b>Среда исполнения агентов</b><br/><i>[Python, LangGraph, Agent Protocol]</i><br/>Граф по снимку версии; контроль вызовов: таблица решений, <b>метка задачи (ВКР)</b>, пауза на подтверждении, журнал"]:::container
+      scan["<b>Сканер описаний инструментов (ВКР)</b><br/><i>[Cisco MCP Scanner, YARA и static]</i><br/>Ищет скрытые инструкции в описаниях при регистрации и изменении"]:::newc
+      kc["<b>Сервер аутентификации</b><br/><i>[Keycloak, OIDC]</i><br/>Учётные записи, группы, роли realm"]:::container
+      db[("<b>Хранилище</b><br/><i>[PostgreSQL]</i><br/>Роли, разрешения, версии агентов, задачи, карточки, журнал, чекпоинты, зашифрованные секреты")]:::db
+      tr[("<b>Трассировка</b><br/><i>[Arize Phoenix, OpenTelemetry]</i><br/>Спаны вызовов без секретов")]:::db
+      llm["<b>Сервер языковой модели</b><br/><i>[OpenAI-совместимый API]</i>"]:::container
+    end
+    subgraph seg["Сегмент MCP-серверов: сетевая политика на каждый сервер (ВКР)"]
+      direction LR
+      mmail["<b>MCP-сервер почты</b><br/><i>[Python, MCP streamable HTTP]</i>"]:::container
+      m1c["<b>MCP-сервер 1С</b><br/><i>[Python, MCP streamable HTTP]</i>"]:::container
+      m3p["<b>Сторонний MCP-сервер</b><br/><i>[MCP streamable HTTP]</i>"]:::container
+    end
+    mail["<b>Почтовый сервер</b><br/><i>[Exchange, EWS]</i>"]:::ext
+    onec["<b>1С:Предприятие</b><br/><i>[HTTP-сервис]</i>"]:::ext
+  end
+  inet(["Интернет"]):::ext
+
+  emp -- "HTTPS" --> spa
+  staff -- "HTTPS" --> spa
+  spa -- "REST и SSE, токен OIDC" --> api
+  spa -. "вход OIDC с PKCE" .-> kc
+  api -- "JWKS, Admin API" --> kc
+  api -- "SQL" --> db
+  api -- "Agent Protocol: запуск, возобновление" --> rt
+  api -- "описания инструментов" --> scan
+  api -- "MCP: initialize, tools/list" --> seg
+  rt -- "SQL: чекпоинты, карточки, события" --> db
+  rt -- "HTTP" --> llm
+  rt -- "OTLP" --> tr
+  rt == "MCP tools/call; учётные данные сотрудника в заголовках" ==> seg
+  mmail -- "EWS под учётной записью сотрудника" --> mail
+  m1c -- "HTTP под учётной записью сотрудника" --> onec
+  m3p -- "запрещено политикой" --x inet
+  mmail -- "запрещено политикой" --x onec
+
+  classDef person fill:#08427b,stroke:#052e56,color:#ffffff
+  classDef container fill:#e8eef8,stroke:#3b5b8c,color:#1b2733
+  classDef newc fill:#e3f4e1,stroke:#2e7d32,stroke-width:2px,color:#1b2733
+  classDef db fill:#e8eef8,stroke:#3b5b8c,color:#1b2733
+  classDef ext fill:#eeeeee,stroke:#8a8a8a,color:#333333
+  style contour fill:#fafafa,stroke:#666666,stroke-dasharray:6 4
+  style platform fill:#ffffff,stroke:#3b5b8c
+  style seg fill:#f3faf2,stroke:#2e7d32,stroke-width:2px,stroke-dasharray:6 4
